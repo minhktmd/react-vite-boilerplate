@@ -1,0 +1,389 @@
+---
+description: Folder structure and naming conventions for this project
+alwaysApply: true
+---
+
+# Folder Structure & Naming Rules (Cursor)
+
+> Scope: **Folder structure only** — where new files must be created, how they must be named, and what each folder/file category means.  
+> Out of scope: routing logic, code style, lint rules, architecture boundaries beyond placement.
+
+---
+
+## 0) Source Root (MUST)
+
+All production source code lives under `src/`.
+
+Inside `src/`, there are only these top-level folders for application code:
+
+- `src/app` — app shell, global app setup
+- `src/shared` — cross-feature, domain-agnostic utilities/infrastructure
+- `src/feature` — domain features/modules (one folder per feature)
+
+✅ Good
+- `src/app/pages/HomePage.tsx`
+- `src/shared/utils/format.ts`
+- `src/feature/auth/components/LoginForm.tsx`
+
+❌ Bad
+- `pages/HomePage.tsx` (outside `src/`)
+- `src/features/auth/...` (wrong folder name: must be `src/feature`)
+- `src/Feature/Auth/...` (wrong casing)
+
+---
+
+## 1) `src/app` (Global App Layer)
+
+### Meaning
+`src/app` contains **global app composition** and **app-wide entry points**.  
+Do NOT put feature/domain-specific code here.
+
+### 1.1 `src/app/assets/`
+**Meaning:** global assets used by the app shell or global pages (images, svg, etc.).  
+**Naming:** `kebab-case` filenames.
+
+✅ Good
+- `src/app/assets/logo.svg`
+- `src/app/assets/empty-state.png`
+
+❌ Bad
+- `src/app/assets/LogoFinal(2).png`
+- `src/app/assets/auth/login-bg.png` (feature-specific asset → belongs in that feature)
+
+---
+
+### 1.2 `src/app/pages/`
+**Meaning:** page entry components for routes. These are the **top-level route components**.  
+**Naming:** `PascalCase` and MUST end with `Page`.
+
+✅ Good
+- `src/app/pages/HomePage.tsx`
+- `src/app/pages/SettingsPage.tsx`
+
+❌ Bad
+- `src/app/pages/home.tsx`
+- `src/app/pages/Settings.tsx` (missing `Page` suffix)
+
+---
+
+### 1.3 `src/app/providers/`
+**Meaning:** app-level providers placed close to the root (TanStack Query provider, i18n provider, theme provider, etc.).  
+**Naming:** `PascalCase` and MUST end with `Provider`.  
+**Rule:** feature-scoped providers must NOT be placed here.
+
+✅ Good
+- `src/app/providers/QueryProvider.tsx`
+- `src/app/providers/AppProviders.tsx` (optional aggregator)
+
+❌ Bad
+- `src/app/providers/query.tsx`
+- `src/app/providers/AuthProvider.tsx` (auth is a feature → belongs in feature)
+
+---
+
+### 1.4 `src/app/router/`
+**Meaning:** React Router configuration only.  
+**Required file:** `routes.tsx` (route config).  
+**Rule:** do not create feature route files here.
+
+✅ Good
+- `src/app/router/routes.tsx`
+
+❌ Bad
+- `src/app/router/Routes.tsx`
+- `src/app/router/auth.routes.tsx` (feature routes belong to feature)
+
+---
+
+### 1.5 `src/app/styles/`
+**Meaning:** global styles shared across the whole app (global.css, tokens, theme, fonts).  
+**Naming:** `kebab-case` `.css`.
+
+✅ Good
+- `src/app/styles/global.css`
+- `src/app/styles/tokens.css`
+- `src/app/styles/fonts.css`
+
+❌ Bad
+- `src/app/styles/auth.css` (feature-specific style belongs in that feature)
+
+---
+
+## 2) `src/feature/<feature-name>` (Feature Module Layer)
+
+### Meaning
+A feature folder owns **one domain/module** (e.g., `auth`, `dashboard`, `profile`).  
+If code is used primarily by one domain, it belongs inside that feature.
+
+### Feature folder naming (MUST)
+- Feature folder names MUST be `kebab-case`.
+- One feature = one folder: `src/feature/<feature-name>/`.
+
+✅ Good
+- `src/feature/auth/`
+- `src/feature/user-settings/`
+
+❌ Bad
+- `src/feature/Auth/` (wrong case)
+- `src/feature/userSettings/` (not kebab-case)
+
+---
+
+### Required feature structure (MUST)
+Every feature MUST follow this baseline structure:
+
+```txt
+src/feature/<feature-name>/
+  index.ts
+  services/
+  schemas/
+  types/
+  components/
+  hooks/
+  constants.ts
+  utils/
+  libs/
+  store/
+```
+
+Do NOT introduce new top-level folders under a feature unless explicitly required later.
+
+✅ Good
+- `src/feature/auth/services/auth.api.ts`
+- `src/feature/auth/schemas/auth.schema.ts`
+- `src/feature/auth/hooks/useLogin.ts`
+
+❌ Bad
+- `src/feature/auth/helpers/` (not allowed)
+- `src/feature/auth/common.ts` (dumping file)
+
+---
+
+### 2.1 `index.ts` (Feature Public Entry)
+**Meaning:** the public surface of the feature. Other modules should import feature items via this file.  
+**Rule:** `index.ts` must contain only exports (no business logic).
+
+✅ Good
+- `src/feature/auth/index.ts` re-exports main hooks/components/types intended to be used outside.
+
+❌ Bad
+- `index.ts` contains API calls, React components, side effects, or business logic.
+
+---
+
+### 2.2 `services/` (API Calls + Services)
+**Meaning:** API functions and service orchestration for this feature.
+
+**Naming (MUST):**
+- API calls: `*.api.ts`
+- Query keys: `*.keys.ts`
+- DTO/model mapping: `*.mappers.ts`
+- Orchestration services: `*.service.ts`
+
+✅ Good
+- `src/feature/auth/services/auth.api.ts`
+- `src/feature/auth/services/auth.keys.ts`
+- `src/feature/auth/services/auth.mappers.ts`
+- `src/feature/auth/services/auth.service.ts`
+
+❌ Bad
+- `src/feature/auth/services/api.ts` (too generic)
+- `src/feature/auth/services/auth.ts` (unclear)
+- `src/shared/services/auth.api.ts` (feature-specific must not be in shared)
+
+---
+
+### 2.3 `schemas/` (Zod Runtime Schemas)
+**Meaning:** Zod schemas used for runtime validation/parsing.
+
+**Naming (MUST):** `*.schema.ts`
+
+✅ Good
+- `src/feature/auth/schemas/auth.schema.ts`
+
+❌ Bad
+- `src/feature/auth/schemas/schema.ts`
+- `src/feature/auth/types/auth.schema.ts` (wrong folder)
+
+---
+
+### 2.4 `types/` (TypeScript Compile-time Types)
+**Meaning:** TypeScript-only types/interfaces/enums for the feature.
+
+**Naming (RECOMMENDED):**
+- General: `*.types.ts`
+- DTO types: `*.dto.ts`
+
+✅ Good
+- `src/feature/auth/types/auth.types.ts`
+- `src/feature/auth/types/auth.dto.ts`
+
+❌ Bad
+- `src/feature/auth/types/types.ts` (too generic)
+- `src/feature/auth/types/auth.schema.ts` (schema belongs to `schemas/`)
+
+---
+
+### 2.5 Schema vs Types naming (MUST)
+To avoid collisions:
+- Schema identifiers MUST end with `Schema` (e.g., `LoginInputSchema`).
+- Type identifiers MUST NOT end with `Schema` (e.g., `LoginInput`).
+
+✅ Good
+- `LoginInputSchema` + `type LoginInput = z.infer<typeof LoginInputSchema>`
+
+❌ Bad
+- `LoginInput` used as both schema and type
+- `type UserSchema = ...` (schema suffix reserved for runtime schemas)
+
+---
+
+### 2.6 `components/` (Feature UI Components)
+**Meaning:** feature-specific React components (domain UI).
+
+**Naming (MUST):**
+- Component files: `PascalCase.tsx`
+
+✅ Good
+- `src/feature/auth/components/LoginForm.tsx`
+- `src/feature/auth/components/AuthGuard.tsx`
+
+❌ Bad
+- `src/feature/auth/components/login-form.tsx`
+- `src/feature/auth/components/index.tsx` (avoid nested entry points)
+
+---
+
+### 2.7 `hooks/` (Feature Hooks)
+**Meaning:** React hooks specific to this feature.
+
+**Naming (MUST):**
+- `useXxx.ts` (use `.tsx` only if it renders JSX, which is uncommon)
+
+✅ Good
+- `src/feature/auth/hooks/useLogin.ts`
+- `src/feature/auth/hooks/useSession.ts`
+
+❌ Bad
+- `src/feature/auth/hooks/login.ts`
+- `src/feature/auth/hooks/use-login.ts`
+
+---
+
+### 2.8 `constants.ts` (Feature Constants)
+**Meaning:** constants used across the feature (keys, defaults, limits).
+
+**Naming (MUST):**
+- exactly `constants.ts` at feature root.
+
+✅ Good
+- `src/feature/auth/constants.ts`
+
+❌ Bad
+- `src/feature/auth/constants/index.ts`
+- `src/feature/auth/constant.ts`
+
+---
+
+### 2.9 `utils/` (Pure Helpers ONLY)
+**Meaning:** pure functions with no side effects. Typical examples: formatting, parsing, mapping, predicates.
+
+**Naming:**
+- `*.utils.ts` OR domain topic files like `format.ts`, `map.ts` (recommended)
+
+✅ Good
+- `src/feature/auth/utils/auth.utils.ts`
+- `src/feature/trade/utils/format.ts`
+
+❌ Bad
+- `src/feature/auth/utils/token.storage.ts` (storage is side-effect → belongs in `libs/`)
+- `src/feature/auth/utils/helpers.ts` (dumping file)
+
+---
+
+### 2.10 `libs/` (Side-effect Wrappers/Adapters)
+**Meaning:** code that touches runtime/browser/3rd-party side effects:
+- storage, clipboard, window/document
+- toast wrappers, analytics, logging
+- low-level clients/adapters
+
+**Naming (RECOMMENDED):**
+- `*.storage.ts`, `*.client.ts`, `*.adapter.ts`, `*.lib.ts`
+
+✅ Good
+- `src/feature/auth/libs/token.storage.ts`
+- `src/feature/auth/libs/auth.client.ts`
+- `src/feature/auth/libs/notify.adapter.ts`
+
+❌ Bad
+- `src/feature/auth/libs/auth.utils.ts` (pure helpers belong in `utils/`)
+- `src/feature/auth/utils/toast.ts` (toast is side-effect → `libs/`)
+
+---
+
+### 2.11 `store/` (Feature State Management)
+**Meaning:** feature state management files (Zustand/Jotai/Reducer slices).
+
+**Naming (RECOMMENDED):**
+- Zustand: `*.store.ts`
+- Slice style: `*.slice.ts`
+- Atom style: `*.atom.ts`
+
+✅ Good
+- `src/feature/auth/store/auth.store.ts`
+- `src/feature/trade/store/order.slice.ts`
+
+❌ Bad
+- `src/feature/auth/store/store.ts` (too generic)
+- `src/feature/auth/store/index.ts` (avoid entry points unless needed)
+
+---
+
+## 3) `src/shared` (Cross-feature, Domain-agnostic)
+
+### Meaning
+`src/shared` is for code reused across multiple features and **NOT tied to any domain**.
+
+Only place code in `shared` if ALL are true:
+1) used by 2+ features  
+2) domain-agnostic (no auth/trade/profile domain smell)  
+3) stable/generic (utilities, infrastructure, wrappers)
+
+✅ Good
+- `src/shared/libs/toast.ts`
+- `src/shared/libs/cn.ts`
+- `src/shared/services/http.client.ts`
+- `src/shared/utils/format.ts`
+
+❌ Bad
+- `src/shared/services/auth.api.ts` (domain-specific)
+- `src/shared/types/auth.types.ts` (domain-specific)
+- `src/shared/utils/user-profile.utils.ts` (domain-specific)
+
+---
+
+## 4) Forbidden naming patterns (MUST NOT create)
+Do not create dumping/ambiguous files:
+- `helpers.ts`, `common.ts`, `misc.ts`, `tmp.ts`
+- `api.ts`, `service.ts` as generic dumping files
+
+✅ Good
+- `auth.api.ts`, `auth.service.ts`, `auth.schema.ts`
+
+❌ Bad
+- `helpers.ts`, `common.ts`, `auth.ts` (unclear purpose)
+
+---
+
+## 5) Quick Placement Examples
+
+✅ Put in **feature**
+- `src/feature/auth/services/auth.api.ts`
+- `src/feature/auth/schemas/auth.schema.ts`
+- `src/feature/auth/store/auth.store.ts`
+
+✅ Put in **shared**
+- `src/shared/services/http.client.ts`
+- `src/shared/libs/toast.ts`
+- `src/shared/utils/format.ts`
+- `src/shared/libs/cn.ts`
